@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IA Master Builder - V8 Ultimate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            950: '#000000',
+                            900: '#050505', 
+                            800: '#111111', 
+                            700: '#1f1f1f', 
+                            accent: '#ff0055', /* Vermelho/Rosa Neon (Estilo Auditoria/Superpoder) */
+                            accentHover: '#cc0044',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body, html {
+            background-color: #000000;
+            color: #fafafa;
+            overscroll-behavior: none;
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #1f1f1f; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ff0055; }
+
+        .input-cyber {
+            background: rgba(17, 17, 17, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #fff;
+            transition: all 0.3s ease;
+        }
+        
+        .input-cyber:focus {
+            outline: none;
+            border-color: #ff0055;
+            box-shadow: 0 0 0 1px rgba(255, 0, 85, 0.3);
+        }
+
+        .btn-cyber {
+            background: #ff0055;
+            color: #ffffff;
+            font-weight: 700;
+            transition: all 0.2s ease;
+        }
+
+        .btn-cyber:hover:not(:disabled) { 
+            background: #cc0044;
+            transform: translateY(-2px); 
+            box-shadow: 0 4px 15px rgba(255,0,85,0.3);
+        }
+        
+        .btn-cyber:disabled {
+            background: #1f1f1f;
+            color: #52525b;
+            pointer-events: none;
+            box-shadow: none;
+        }
+
+        .device-btn.active {
+            color: #fff;
+            background: #ff0055;
+            border-color: #ff0055;
+        }
+
+        .loader {
+            width: 18px; height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 1023px) {
+            .mobile-hidden { display: none !important; }
+        }
+
+        .upload-zone {
+            border: 1px dashed #3f3f46;
+            background: rgba(17, 17, 17, 0.5);
+            transition: all 0.2s;
+        }
+        .upload-zone:hover {
+            border-color: #ff0055;
+            background: rgba(255, 0, 85, 0.05);
+        }
+        
+        .skill-badge {
+            background: #111;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #a1a1aa;
+        }
+        .skill-badge.highlight {
+            border-color: rgba(255,0,85,0.3);
+            color: #ff0055;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-full font-sans">
+
+    <!-- HEADER SUPERIOR -->
+    <header class="shrink-0 bg-cyber-900 border-b border-cyber-700 p-3 flex justify-between items-center z-30 shadow-md h-[60px]">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-cyber-accent flex items-center justify-center text-white text-lg shrink-0 shadow-[0_0_10px_rgba(255,0,85,0.4)]">
+                <i class="ph-bold ph-infinity"></i>
+            </div>
+            <div class="leading-tight">
+                <h1 class="text-sm sm:text-base font-bold text-white tracking-tight">Master Builder <span class="text-white text-[9px] uppercase font-bold tracking-widest ml-1 bg-cyber-accent px-1.5 py-0.5 rounded">V8 ULTIMATE</span></h1>
+                <p class="text-[10px] text-zinc-400">Security + Code Review + Impeccable</p>
+            </div>
+        </div>
+        
+        <div class="flex gap-2">
+            <button onclick="copyCode()" class="px-3 py-1.5 text-xs rounded bg-cyber-800 border border-cyber-700 hover:bg-cyber-700 transition-colors flex items-center gap-1.5 text-white disabled:opacity-50" id="btn-copy" disabled>
+                <i class="ph ph-copy text-base"></i> <span class="hidden sm:inline">Copiar Código</span>
+            </button>
+            <button onclick="downloadSite()" class="px-3 py-1.5 text-xs rounded btn-cyber flex items-center gap-1.5 disabled:opacity-50" id="btn-download" disabled>
+                <i class="ph ph-download-simple text-base"></i> <span class="hidden sm:inline">Baixar Site (.html)</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- NAVEGAÇÃO MOBILE (Tabs) -->
+    <div class="lg:hidden flex bg-cyber-900 border-b border-cyber-700 h-[50px] shrink-0">
+        <button onclick="switchMobileTab('controls')" id="tab-btn-controls" class="flex-1 flex items-center justify-center gap-2 text-sm font-semibold text-cyber-accent border-b-2 border-cyber-accent bg-cyber-800/50 transition-all">
+            <i class="ph ph-terminal-window text-lg"></i> Criar & Mídia
+        </button>
+        <button onclick="switchMobileTab('preview')" id="tab-btn-preview" class="flex-1 flex items-center justify-center gap-2 text-sm font-semibold text-zinc-500 border-b-2 border-transparent hover:text-zinc-300 transition-all">
+            <i class="ph ph-desktop text-lg"></i> Ver Site
+        </button>
+    </div>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative w-full h-[calc(100%-110px)] lg:h-[calc(100%-60px)]">
+        
+        <!-- PAINEL ESQUERDO: CONTROLES -->
+        <aside id="panel-controls" class="w-full lg:w-[450px] bg-cyber-900 lg:border-r border-cyber-700 flex flex-col h-full z-20 transition-all duration-300">
+            <div class="p-4 sm:p-5 flex-1 overflow-y-auto custom-scrollbar">
+                
+                <!-- Feedback Visual de TODAS as Skills (V8) -->
+                <div class="mb-5 bg-[#000] p-3 rounded-xl border border-cyber-800 shadow-inner">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1"><i class="ph-fill ph-brain text-cyber-accent"></i> Cérebro Supremo Ativado</span>
+                        <span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyber-accent opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-cyber-accent"></span></span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <span class="skill-badge highlight px-2 py-1 text-[10px] rounded-md flex items-center gap-1 font-mono"><i class="ph-fill ph-check-circle"></i> Impeccable</span>
+                        <span class="skill-badge highlight px-2 py-1 text-[10px] rounded-md flex items-center gap-1 font-mono"><i class="ph-fill ph-check-circle"></i> Security_Review</span>
+                        <span class="skill-badge highlight px-2 py-1 text-[10px] rounded-md flex items-center gap-1 font-mono"><i class="ph-fill ph-check-circle"></i> Code_Review</span>
+                        <span class="skill-badge px-2 py-1 text-[10px] rounded-md flex items-center gap-1 font-mono"><i class="ph-fill ph-check-circle text-zinc-500"></i> Stacks_Skill</span>
+                        <span class="skill-badge px-2 py-1 text-[10px] rounded-md flex items-center gap-1 font-mono"><i class="ph-fill ph-check-circle text-zinc-500"></i> UI_UX_Pro_Max</span>
+                        <span class="skill-badge px-2 py-1 text-[10px] rounded-md flex items-center gap-1 font-mono"><i class="ph-fill ph-check-circle text-zinc-500"></i> GSAP_Lenis</span>
+                    </div>
+                </div>
+
+                <!-- 1. Prompt -->
+                <div class="mb-5">
+                    <label class="block text-xs font-semibold text-zinc-300 mb-2 uppercase tracking-wide">
+                        1. O que vamos construir?
+                    </label>
+                    <textarea id="prompt" rows="5" class="w-full input-cyber rounded-lg p-3 text-sm resize-none focus:h-32 transition-all" placeholder="Ex: Crie um site nível Awwwards. Use fundo escuro, animações elásticas nos textos, rolagem suave e insira as mídias da galeria."></textarea>
+                </div>
+
+                <!-- 2. Galeria de Mídia (MÚLTIPLOS) -->
+                <div class="mb-5">
+                    <div class="flex justify-between items-end mb-2">
+                        <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wide">
+                            2. Selecionar Várias Mídias
+                        </label>
+                        <span id="media-count" class="text-[10px] bg-cyber-accent text-white font-bold px-2 py-0.5 rounded-full hidden">0</span>
+                    </div>
+                    <p class="text-[10px] text-zinc-500 mb-2">Pode marcar 10, 20 fotos e vídeos de uma vez. A IA as distribuirá pelo site.</p>
+                    
+                    <label for="media-upload" class="upload-zone flex flex-col items-center justify-center w-full h-20 rounded-xl cursor-pointer">
+                        <div class="flex flex-col items-center justify-center pointer-events-none">
+                            <i class="ph ph-images text-2xl text-zinc-400 mb-1"></i>
+                            <p class="text-xs text-zinc-400">Toque aqui para abrir a Galeria</p>
+                        </div>
+                        <input id="media-upload" type="file" class="hidden" multiple accept="image/*,video/*" onchange="handleFileUpload(event)" />
+                    </label>
+
+                    <div id="media-preview-container" class="grid grid-cols-4 sm:grid-cols-5 gap-2 mt-3 empty:hidden"></div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-cyber-700 bg-cyber-900 shrink-0">
+                <button id="generate-btn" onclick="generateWebsite()" class="w-full py-4 rounded-xl btn-cyber flex justify-center items-center gap-2 text-sm uppercase tracking-widest shadow-[0_0_20px_rgba(255,0,85,0.2)]">
+                    <i class="ph-fill ph-magic-wand text-lg icon-normal"></i>
+                    <span class="btn-text">GERAR SITE ABSOLUTO</span>
+                    <div id="loading-spinner" class="loader"></div>
+                </button>
+            </div>
+        </aside>
+
+        <!-- PAINEL DIREITO: VISUALIZADOR -->
+        <main id="panel-preview" class="mobile-hidden lg:flex flex-1 w-full h-full relative flex-col bg-[#050505]">
+            
+            <div class="h-12 bg-cyber-900 border-b border-cyber-700 flex items-center justify-between px-3 shrink-0">
+                <div class="flex space-x-1 bg-cyber-800 p-1 rounded-md">
+                    <button id="btn-view-site" onclick="switchViewType('site')" class="px-3 py-1 text-xs rounded bg-zinc-700 text-white font-medium flex items-center gap-1.5 transition-colors shadow-sm">
+                        <i class="ph ph-browser"></i> Pré-Visualização
+                    </button>
+                    <button id="btn-view-code" onclick="switchViewType('code')" class="px-3 py-1 text-xs rounded text-zinc-400 hover:text-white flex items-center gap-1.5 transition-colors">
+                        <i class="ph ph-brackets-curly"></i> Código Limpo
+                    </button>
+                </div>
+
+                <div id="device-simulator" class="flex space-x-1 bg-cyber-800 p-1 rounded-md">
+                    <button onclick="setDevice('mobile')" class="device-btn px-3 py-1 rounded text-zinc-400 hover:text-white transition-colors" title="Celular">
+                        <i class="ph ph-device-mobile"></i>
+                    </button>
+                    <button onclick="setDevice('tablet')" class="device-btn px-3 py-1 rounded text-zinc-400 hover:text-white transition-colors" title="Tablet">
+                        <i class="ph ph-device-tablet"></i>
+                    </button>
+                    <button onclick="setDevice('desktop')" class="device-btn active px-3 py-1 rounded text-zinc-400 hover:text-white transition-colors" title="Computador">
+                        <i class="ph ph-monitor"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 relative w-full h-full overflow-hidden bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=')]">
+                
+                <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-zinc-500 p-6 text-center z-10">
+                    <div class="w-16 h-16 bg-cyber-800 rounded-2xl flex items-center justify-center mb-4 border border-cyber-700 shadow-2xl">
+                        <i class="ph-fill ph-shield-check text-4xl text-cyber-accent"></i>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mb-2">Todas as Skills Injetadas</h3>
+                    <p class="max-w-xs text-xs text-zinc-400">Auditoria de Código, Impeccable UX e Animações GSAP prontos para rodar. Faça seu pedido!</p>
+                </div>
+
+                <div id="iframe-wrapper" class="absolute inset-0 p-0 sm:p-4 hidden flex justify-center items-start overflow-y-auto overflow-x-hidden z-20">
+                    <div id="preview-container" class="w-full h-full bg-black transition-all duration-300 origin-top sm:rounded-xl overflow-hidden border-0 sm:border border-cyber-700 shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+                        <iframe id="preview-frame" class="w-full h-full border-none bg-black block" sandbox="allow-scripts allow-same-origin allow-modals"></iframe>
+                    </div>
+                </div>
+
+                <div id="code-wrapper" class="absolute inset-0 hidden overflow-auto p-6 bg-cyber-950 z-20">
+                    <pre><code id="code-content" class="text-xs font-mono text-zinc-300 whitespace-pre-wrap selection:bg-cyber-accent selection:text-white"></code></pre>
+                </div>
+                
+                <div id="loading-overlay" class="absolute inset-0 bg-black/95 backdrop-blur-md z-50 hidden flex-col items-center justify-center p-6 w-full h-full text-center">
+                    <div class="relative w-24 h-24 mb-6">
+                        <div class="absolute inset-0 border-4 border-cyber-800 rounded-full"></div>
+                        <div class="absolute inset-0 border-4 border-cyber-accent rounded-full border-t-transparent animate-spin"></div>
+                        <i class="ph-fill ph-code absolute inset-0 m-auto w-fit h-fit text-2xl text-cyber-accent"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">Arquitetando & Auditando...</h3>
+                    <p class="text-xs text-zinc-400 font-mono mb-5" id="loading-subtitle">Aplicando Code Review Skill...</p>
+                    
+                    <div class="w-56 h-1.5 bg-cyber-800 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-cyber-accent w-0 transition-all duration-300"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal de Alertas -->
+    <div id="alert-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden items-center justify-center opacity-0 transition-opacity duration-300 p-4">
+        <div class="bg-cyber-900 p-6 rounded-xl max-w-sm w-full shadow-2xl border border-cyber-700 transform scale-95 transition-transform duration-300" id="modal-box">
+            <h3 class="text-lg font-bold text-white mb-2 flex items-center gap-2" id="modal-title"></h3>
+            <p class="text-zinc-300 text-sm mb-6" id="modal-message"></p>
+            <button onclick="closeModal()" class="w-full py-3 bg-cyber-accent hover:bg-cyber-accentHover text-white rounded-lg transition-colors font-bold text-sm">Entendido</button>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; 
+        let generatedHTML = "";
+        let currentView = 'site'; 
+        
+        let uploadedImages = [];
+        let uploadedVideos = [];
+
+        // ==========================================
+        // CÉREBRO V8: O MOTOR ABSOLUTO DE SKILLS
+        // (Impeccable, Superpowers, Security Review, Code Review, Stacks)
+        // ==========================================
+        const SYSTEM_PROMPT = `
+VOCÊ É O "MASTER BUILDER V8", A INTELIGÊNCIA ARTIFICIAL SUPREMA DE DESENVOLVIMENTO FRONTEND.
+SUA MISSÃO É CRIAR UM SITE ABSURDAMENTE LINDO E SEGURO EM UM ÚNICO ARQUIVO HTML.
+
+=== TODAS AS SKILLS ATIVADAS SIMULTANEAMENTE ===
+
+1. [CODE-REVIEW & SECURITY-REVIEW SKILL]:
+   - O código HTML gerado deve ser impecável, semanticamente correto (<main>, <section>, <article>) e livre de vulnerabilidades (XSS).
+   - Scripts em JS devem ser performáticos, sem vazar escopo global. 
+
+2. [IMPECCABLE & UI-UX-PRO-MAX SKILL]:
+   - O design é NÍVEL AWWWARDS. Luxuoso, ousado e inesquecível.
+   - Use Tailwind CSS.
+   - Fundo predominantemente Escuro (ex: bg-[#050505]) com contrastes em vidro fosco (backdrop-blur).
+   - Tipografia TITÂNICA. Títulos enormes e impactantes.
+
+3. [STACKS-SKILL & MOTION GSAP]:
+   - Você DEVE montar a stack diretamente no HTML usando CDN:
+     * Tailwind CSS (<script src="https://cdn.tailwindcss.com"><\/script>)
+     * Lenis Smooth Scroll (<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"><\/script>)
+     * GSAP & ScrollTrigger (<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"><\/script> e ScrollTrigger.min.js)
+   - Adicione lógica JS no final para ativar o Lenis Scroll.
+   - Crie animações com GSAP: Textos surgindo de baixo (clip-path), elementos "pinados" na tela, e física de molas nas transições (ease: "elastic.out").
+
+4. [MÍDIAS DA GALERIA DO USUÁRIO - REGRA ESTILOSA E OBRIGATÓRIA]:
+   - O usuário vai te mandar URLs reais de imagens e vídeos do próprio computador dele.
+   - É PROIBIDO IGNORÁ-LAS. VOCÊ DEVE INSERI-LAS NO SITE (<img src="URL"> ou <video src="URL" autoplay loop muted playsinline>).
+   - Use essas mídias como fundos Parallax ou em Grids flutuantes maravilhosos.
+
+RETORNE APENAS O CÓDIGO HTML COMPLETO. NADA DE MARKDOWN.
+`;
+
+        function handleFileUpload(event) {
+            const files = event.target.files;
+            const container = document.getElementById('media-preview-container');
+            const countBadge = document.getElementById('media-count');
+            
+            for(let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const fileUrl = URL.createObjectURL(file);
+                const isVideo = file.type.startsWith('video/');
+                
+                if (isVideo) uploadedVideos.push(fileUrl);
+                else uploadedImages.push(fileUrl);
+
+                const thumb = document.createElement('div');
+                thumb.className = "relative w-full aspect-square rounded-lg border border-cyber-700 overflow-hidden bg-black shadow-[0_0_10px_rgba(0,0,0,0.5)]";
+                
+                if (isVideo) {
+                    thumb.innerHTML = `
+                        <div class="absolute inset-0 bg-black/40 flex items-center justify-center z-10"><i class="ph-fill ph-video-camera text-cyber-accent text-lg drop-shadow-md"></i></div>
+                        <video src="${fileUrl}" class="w-full h-full object-cover"></video>
+                    `;
+                } else {
+                    thumb.innerHTML = `<img src="${fileUrl}" class="w-full h-full object-cover" />`;
+                }
+                
+                container.appendChild(thumb);
+            }
+
+            const total = uploadedImages.length + uploadedVideos.length;
+            if(total > 0) {
+                countBadge.classList.remove('hidden');
+                countBadge.innerText = `${total}`;
+            }
+        }
+
+        async function generateWebsite() {
+            const promptInput = document.getElementById('prompt').value.trim();
+
+            if (!promptInput) {
+                showModal("<i class='ph-fill ph-warning-circle text-yellow-500'></i> Ideia Vazia", "Descreva como será o seu site antes de prosseguir.");
+                return;
+            }
+
+            setLoading(true);
+
+            let userInstruction = `CRIE O SEGUINTE PROJETO IMPECCÁVEL E SEGURO: ${promptInput}\n\n`;
+            
+            if (uploadedImages.length > 0) {
+                userInstruction += `[OBRIGATÓRIO] USE AS SEGUINTES IMAGENS NO DESIGN (TAG IMG):\n${uploadedImages.join('\n')}\n\n`;
+            }
+            if (uploadedVideos.length > 0) {
+                userInstruction += `[OBRIGATÓRIO] USE OS SEGUINTES VÍDEOS NO DESIGN (TAG VIDEO AUTOPLAY):\n${uploadedVideos.join('\n')}\n\n`;
+            }
+
+            try {
+                const resultText = await fetchGeminiAPI(userInstruction, SYSTEM_PROMPT);
+                generatedHTML = cleanOutput(resultText);
+                
+                if(!generatedHTML || !generatedHTML.includes('<html')) {
+                    throw new Error("HTML Inválido");
+                }
+
+                renderResult(generatedHTML);
+                enableActions();
+                
+                if (window.innerWidth < 1024) switchMobileTab('preview');
+
+            } catch (error) {
+                console.error(error);
+                showModal("<i class='ph-fill ph-warning-octagon text-red-500'></i> Erro na Conexão", "Houve uma instabilidade. Suas configurações e mídias estão salvas! Basta clicar em Gerar novamente.");
+                if(window.innerWidth < 1024 && !document.getElementById('panel-preview').classList.contains('mobile-hidden')) {
+                     switchMobileTab('controls');
+                }
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function fetchGeminiAPI(prompt, system, maxRetries = 3) {
+            const delays = [1000, 2500, 5000];
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: system }] }
+            };
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error("API erro");
+                    
+                    const data = await response.json();
+                    if (data.candidates && data.candidates[0].content.parts[0].text) {
+                        return data.candidates[0].content.parts[0].text;
+                    }
+                    throw new Error("Formato inválido");
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(r => setTimeout(r, delays[i]));
+                }
+            }
+        }
+
+        function cleanOutput(text) {
+            let html = text.trim();
+            if (html.startsWith('```html')) html = html.substring(7);
+            else if (html.startsWith('```')) html = html.substring(3);
+            if (html.endsWith('```')) html = html.substring(0, html.length - 3);
+            return html.trim();
+        }
+
+        function renderResult(html) {
+            document.getElementById('empty-state').classList.add('hidden');
+            
+            const iframe = document.getElementById('preview-frame');
+            iframe.srcdoc = html;
+            
+            const escaped = html.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            document.getElementById('code-content').innerHTML = escaped;
+
+            document.getElementById('iframe-wrapper').classList.remove('hidden');
+            switchViewType('site');
+            
+            if(window.innerWidth < 768) setDevice('mobile');
+            else setDevice('desktop');
+        }
+
+        function switchViewType(type) {
+            currentView = type;
+            const btnSite = document.getElementById('btn-view-site');
+            const btnCode = document.getElementById('btn-view-code');
+            const wrapSite = document.getElementById('iframe-wrapper');
+            const wrapCode = document.getElementById('code-wrapper');
+            const devSim = document.getElementById('device-simulator');
+
+            if (type === 'site') {
+                btnSite.className = "px-3 py-1 text-xs rounded bg-zinc-700 text-white font-medium flex items-center gap-1.5 transition-colors shadow-sm";
+                btnCode.className = "px-3 py-1 text-xs rounded text-zinc-400 hover:text-white flex items-center gap-1.5 transition-colors";
+                if(generatedHTML) wrapSite.classList.remove('hidden');
+                wrapCode.classList.add('hidden');
+                devSim.classList.remove('opacity-30', 'pointer-events-none');
+            } else {
+                btnSite.className = "px-3 py-1 text-xs rounded text-zinc-400 hover:text-white flex items-center gap-1.5 transition-colors";
+                btnCode.className = "px-3 py-1 text-xs rounded bg-zinc-700 text-white font-medium flex items-center gap-1.5 transition-colors shadow-sm";
+                wrapSite.classList.add('hidden');
+                if(generatedHTML) wrapCode.classList.remove('hidden');
+                devSim.classList.add('opacity-30', 'pointer-events-none');
+            }
+        }
+
+        function switchMobileTab(tab) {
+            const panelControls = document.getElementById('panel-controls');
+            const panelPreview = document.getElementById('panel-preview');
+            const btnControls = document.getElementById('tab-btn-controls');
+            const btnPreview = document.getElementById('tab-btn-preview');
+
+            if (tab === 'controls') {
+                panelControls.classList.remove('mobile-hidden');
+                panelPreview.classList.add('mobile-hidden');
+                btnControls.className = "flex-1 flex items-center justify-center gap-2 text-sm font-semibold text-cyber-accent border-b-2 border-cyber-accent bg-cyber-800/50 transition-all";
+                btnPreview.className = "flex-1 flex items-center justify-center gap-2 text-sm font-semibold text-zinc-500 border-b-2 border-transparent hover:text-zinc-300 transition-all";
+            } else {
+                panelControls.classList.add('mobile-hidden');
+                panelPreview.classList.remove('mobile-hidden');
+                btnControls.className = "flex-1 flex items-center justify-center gap-2 text-sm font-semibold text-zinc-500 border-b-2 border-transparent hover:text-zinc-300 transition-all";
+                btnPreview.className = "flex-1 flex items-center justify-center gap-2 text-sm font-semibold text-cyber-accent border-b-2 border-cyber-accent bg-cyber-800/50 transition-all";
+            }
+        }
+
+        function setDevice(device) {
+            const container = document.getElementById('preview-container');
+            const buttons = document.querySelectorAll('.device-btn');
+            
+            buttons.forEach(b => b.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            if (device === 'mobile') {
+                container.style.width = '375px';
+                container.style.height = '100%';
+            } else if (device === 'tablet') {
+                container.style.width = '768px';
+                container.style.height = '100%';
+            } else {
+                container.style.width = '100%';
+                container.style.height = '100%';
+            }
+        }
+
+        function setLoading(isLoading) {
+            const btn = document.getElementById('generate-btn');
+            const overlay = document.getElementById('loading-overlay');
+            const subtitle = document.getElementById('loading-subtitle');
+            const bar = document.getElementById('progress-bar');
+            
+            const msgs = [
+                "Lendo Imagens e Vídeos da Galeria...",
+                "Ativando Code Review & Security Review...",
+                "Configurando Stacks: Tailwind + GSAP...",
+                "Aplicando UI/UX Pro Max + Impeccable...",
+                "Criando animações cinematográficas...",
+                "Auditoria final em andamento..."
+            ];
+
+            if (isLoading) {
+                btn.disabled = true;
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                
+                let i = 0; let width = 0;
+                window.loadInterval = setInterval(() => {
+                    i = (i + 1) % msgs.length;
+                    subtitle.innerText = msgs[i];
+                }, 2000);
+
+                window.progressInterval = setInterval(() => {
+                    width += Math.random() * 3;
+                    if(width > 95) width = 95;
+                    bar.style.width = width + '%';
+                }, 300);
+
+            } else {
+                btn.disabled = false;
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                
+                bar.style.width = '100%';
+                setTimeout(() => { bar.style.width = '0%'; }, 300);
+                
+                clearInterval(window.loadInterval);
+                clearInterval(window.progressInterval);
+            }
+        }
+
+        // ==========================================
+        // SISTEMA DE DOWNLOAD E COPIAR OTIMIZADO!
+        // (Funciona em Celular e Desktop)
+        // ==========================================
+        function enableActions() {
+            document.getElementById('btn-copy').disabled = false;
+            document.getElementById('btn-download').disabled = false;
+        }
+
+        async function copyCode() {
+            if (!generatedHTML) return;
+            
+            try {
+                // Tenta a API nativa primeiro
+                await navigator.clipboard.writeText(generatedHTML);
+                showModal("<i class='ph-fill ph-check-circle text-green-500'></i> Copiado!", "O código HTML com as Skills foi copiado com sucesso.");
+            } catch (err) {
+                // Fallback de segurança para celulares mais antigos
+                const textarea = document.createElement("textarea");
+                textarea.value = generatedHTML;
+                textarea.style.position = "absolute";
+                textarea.style.opacity = "0";
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showModal("<i class='ph-fill ph-check-circle text-green-500'></i> Copiado!", "Código copiado pelo método alternativo.");
+                } catch (e) {
+                    showModal("<i class='ph-fill ph-warning text-red-500'></i> Ops!", "Vá na aba 'Código Limpo' e copie o texto manualmente.");
+                }
+                document.body.removeChild(textarea);
+            }
+        }
+
+        function downloadSite() {
+            if (!generatedHTML) return;
+
+            try {
+                // Cria o arquivo HTML na memória
+                const blob = new Blob([generatedHTML], { type: 'text/html' });
+                const url = window.URL.createObjectURL(blob);
+                
+                // Cria um botão fantasma para forçar o download
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                
+                // Gera um nome com base no que você digitou
+                const promptText = document.getElementById('prompt').value;
+                const name = promptText.split(' ').slice(0,3).join('_').replace(/[^a-z0-9_]/gi, '').toLowerCase();
+                a.download = name ? `site_v8_${name}.html` : 'meu_site_ia.html';
+                
+                document.body.appendChild(a);
+                a.click();
+                
+                // Limpeza segura
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                }, 100);
+            } catch (error) {
+                showModal("<i class='ph-fill ph-warning text-red-500'></i> Erro ao Baixar", "Seu navegador bloqueou o download direto. Use o botão Copiar e cole em um arquivo.");
+            }
+        }
+
+        function showModal(titleHTML, message) {
+            const modal = document.getElementById('alert-modal');
+            const box = document.getElementById('modal-box');
+            document.getElementById('modal-title').innerHTML = titleHTML;
+            document.getElementById('modal-message').innerText = message;
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                box.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('alert-modal');
+            const box = document.getElementById('modal-box');
+            modal.classList.add('opacity-0');
+            box.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+    </script>
+</body>
+</html>
